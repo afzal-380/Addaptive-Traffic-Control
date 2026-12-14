@@ -1,5 +1,7 @@
 # Adaptive Traffic Control System (ATCS) - AI-Driven 4-Way Intersection
 
+[Watch the annotated demo](annotated_traffic_output.mp4) · [View the example timings](simulation/results/traffic_plc_scenarios.csv)
+
 ## Project Overview
 
 The **Adaptive Traffic Control System (ATCS)** is a sophisticated industrial automation and electronics project designed to optimize urban traffic flow. Utilizing advanced computer vision (**YOLO11-OBB**) and industrial control logic (**Siemens PLC**), this system replaces traditional fixed-timer traffic signals with a dynamic, demand-responsive control strategy.
@@ -30,7 +32,7 @@ The system processes a 4-way intersection video feed, detects vehicles using ori
 
 - **Real-Time Vehicle Counting**: High-precision detection of small and large vehicles using YOLO11-OBB.
 - **PCU-Based Density Calculation**: Uses Passenger Car Units (PCU) to weight large vehicles (2.5x) more heavily than small cars (1.0x).
-- **Dynamic Green Light Allocation**: Automatically computes green times between 5s (minimum) and 20s (maximum) within a 40s total budget.
+- **Dynamic Green Light Allocation**: Automatically computes green times with a 5–20 second per-direction limit and a 40-second allocation target before those limits are applied.
 - **Moving Average Smoothing**: A 30-frame smoothing window prevents rapid signal flickering due to momentary detection gaps.
 - **Industrial Metadata Export**: Generates TIA Portal-compatible CSV logs for Siemens PLC tag integration.
 - **Annotated Visual Feedback**: Provides a processed video output highlighting zones and detection results.
@@ -89,8 +91,7 @@ The system maps virtual density data to specific PLC memory addresses:
 ### 2. Circuit Design and Signal Logic
 The project includes industrial-standard circuit diagrams for traffic signal control, utilizing relays to isolate low-voltage PLC outputs from high-voltage traffic lamp circuits.
 
-![Circuit Diagram](images/circuit-1.jpg)
-*Figure 1: Main Control Circuit Overview*
+[View the main control circuit schematic (PDF)](hardware/schematics/circuit.pdf).
 
 ---
 
@@ -113,15 +114,14 @@ The system uses the **YOLO11-OBB** model, which is superior to standard bounding
 
 ### 2. Decision Phase (The Algorithm)
 The controller calculates the "Demand" for each road.
-- **Total Budget**: 40 seconds.
+- **Allocation target**: 40 seconds before per-direction limits. The resulting values can sum to more or less than 40 seconds.
 - **Calculation**: $GreenTime_{Road} = \frac{Density_{Road}}{TotalDensity} \times Budget$
 - **Clamping**: The result is clamped between 5.0s and 20.0s.
 
 ### 3. Execution Phase
 The results are output to a `plc_scenarios.csv` file, providing a "Watch Table" for the Siemens PLC to follow during operation or simulation.
 
-![Sequencer Pattern](images/sequencer-1.jpg)
-*Figure 2: PLC Sequencer Pattern Configuration*
+[View the PLC sequencer pattern (PDF)](hardware/control-logic/sequencer%20pattern.pdf).
 
 ---
 
@@ -145,46 +145,21 @@ Processing the sample 4-way intersection video yielded the following adaptive be
 
 ---
 
-## Repository Structure
+## Repository Layout
 
-```
-Adaptive-Traffic-Control-System/
-├── LICENSE
-├── README.md
-├── .gitignore
-├── docs/                      # Technical analysis and specifications
-│   ├── circuit.pdf            # Original Circuit Schematics
-│   ├── tagtable.pdf           # PLC Tag Definitions
-│   └── sequencer_pattern.pdf  # Logic Sequences
-├── images/                    # Visual documentation and diagrams
-├── software/                  # AI Processing Source Code
-│   └── traffic_control_system.ipynb
-├── plc/                       # Siemens TIA Portal Metadata
-│   └── traffic_light_config/
-└── data/                      # Sample input and generated results
-```
+- `hardware/`: [circuit schematic](hardware/schematics/circuit.pdf), [sequencing diagram](hardware/control-logic/sequencer%20pattern.pdf), and [PLC tag table](hardware/documentation/tagtable.pdf)
+- `software/`: [Colab notebook](software/source/traffic_control_system.ipynb) and [TIA Portal configuration](software/plc-configuration/)
+- `video/`: [sample input video](video/input_traffic_video.mp4)
+- `simulation/results/`: [example PLC scenario CSV](simulation/results/traffic_plc_scenarios.csv)
+- [Annotated demo video](annotated_traffic_output.mp4)
 
----
+## Run the Notebook in Google Colab
 
-## Setup and Installation
+1. [Open the notebook in Colab](https://colab.research.google.com/github/afzal-380/Addaptive-Traffic-Control/blob/main/software/source/traffic_control_system.ipynb).
+2. Download the [sample input video](video/input_traffic_video.mp4) from GitHub. Run the Colab cells in order and upload the video when prompted.
+3. Download the generated `annotated_4way_output.mp4` and `plc_scenarios.csv` from the final cells. The checked-in [demo video](annotated_traffic_output.mp4) and [example CSV](simulation/results/traffic_plc_scenarios.csv) are available separately.
 
-1. **Environment Setup**:
-   Ensure you have Python 3.8+ installed.
-   ```bash
-   pip install ultralytics opencv-python-headless pandas
-   ```
-
-2. **Hardware/PLC**:
-   The `plc/` directory contains metadata extracted from TIA Portal V15. This can be used to recreate the tag tables and logic structures in your own Siemens project.
-
----
-
-## How to Run
-
-1. Navigate to the `software/` directory.
-2. Open `traffic_control_system.ipynb` in your preferred Jupyter environment (VS Code or Colab).
-3. Upload your traffic video (or use the sample provided in `data/`).
-4. Execute the cells to generate the `annotated_4way_output.mp4` and `plc_scenarios.csv`.
+The notebook processes recorded video and produces timing scenarios. The TIA Portal files are separate; running the notebook does not operate a live PLC.
 
 ---
 
